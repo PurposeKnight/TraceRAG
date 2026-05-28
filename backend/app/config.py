@@ -1,0 +1,44 @@
+"""
+Application configuration using Pydantic BaseSettings.
+Reads from environment variables and .env file.
+"""
+
+from pydantic_settings import BaseSettings
+from typing import Optional
+
+
+class Settings(BaseSettings):
+    """Application settings loaded from environment variables."""
+
+    # API Configuration
+    API_TITLE: str = "RAG Pipeline API"
+    API_VERSION: str = "0.1.0"
+    DEBUG: bool = True
+
+    # Database
+    MONGODB_URI: str = "mongodb://localhost:27017"
+    MONGODB_DB_NAME: str = "rag_db"
+
+    # Embeddings
+    EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
+    EMBEDDING_DIMENSION: int = 384
+
+    # LLM
+    LLM_PROVIDER: str = "openai"  # openai, anthropic, local
+    OPENAI_API_KEY: Optional[str] = None
+    OPENAI_MODEL: str = "gpt-3.5-turbo"
+
+    # Retrieval
+    TOP_K_DOCS: int = 5
+    SIMILARITY_THRESHOLD: float = 0.5
+
+    # LangSmith (Phase 2)
+    LANGSMITH_API_KEY: Optional[str] = None
+    LANGSMITH_PROJECT: str = "rag-pipeline"
+
+    class Config:
+        env_file = ".env"
+        case_sensitive = True
+
+
+settings = Settings()

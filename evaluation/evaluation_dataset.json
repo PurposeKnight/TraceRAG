@@ -1,0 +1,56 @@
+{
+  "version": "1.0",
+  "description": "Evaluation QA pairs for RAGAS testing",
+  "qa_pairs": [
+    {
+      "question": "What is RAG?",
+      "ground_truth": "RAG (Retrieval-Augmented Generation) combines retrieval systems with language models to provide accurate, grounded answers with citations. It reduces hallucinations by anchoring LLM responses in factual documents.",
+      "context_source": "RAG Fundamentals"
+    },
+    {
+      "question": "What are the main components of a RAG system?",
+      "ground_truth": "A RAG system consists of three main components: a retriever (vector search), a reader (LLM), and an optional reranker.",
+      "context_source": "RAG Architecture Guide"
+    },
+    {
+      "question": "How do vector embeddings work?",
+      "ground_truth": "Vector embeddings are numerical representations of text that capture semantic meaning. Similar texts have embeddings that are close together in vector space. They are created using transformer models like BERT, GPT, or sentence-transformers.",
+      "context_source": "ML Embeddings Tutorial"
+    },
+    {
+      "question": "What are FastAPI best practices?",
+      "ground_truth": "FastAPI best practices include using Pydantic models for validation, leveraging async/await for I/O operations, implementing dependency injection, adding proper error handling with HTTPException, and documenting APIs with OpenAPI metadata.",
+      "context_source": "FastAPI Documentation"
+    },
+    {
+      "question": "How does MongoDB Atlas Vector Search work?",
+      "ground_truth": "MongoDB Atlas Vector Search enables semantic search over embeddings stored in MongoDB collections. It supports approximate nearest neighbor (ANN) search using the HNSW algorithm.",
+      "context_source": "MongoDB Atlas Guide"
+    },
+    {
+      "question": "What is LangChain?",
+      "ground_truth": "LangChain is a framework for developing applications powered by language models. It provides abstractions for chains, agents, memory, and callbacks.",
+      "context_source": "LangChain Documentation"
+    },
+    {
+      "question": "What metrics does RAGAS evaluate?",
+      "ground_truth": "RAGAS evaluates Faithfulness (groundedness in context), Answer Relevance (relevance to question), Context Precision (relevance of retrieved contexts), and Context Recall (coverage of ground truth).",
+      "context_source": "RAGAS Evaluation Guide"
+    },
+    {
+      "question": "What is prompt engineering for RAG?",
+      "ground_truth": "Prompt engineering for RAG involves structuring context before the question, instructing the model to cite sources, handling insufficient context cases, using chain-of-thought reasoning, and setting appropriate temperature values.",
+      "context_source": "Prompt Engineering Guide"
+    },
+    {
+      "question": "What is the purpose of a reranker in RAG?",
+      "ground_truth": "A reranker is an optional component in a RAG system that re-scores retrieved documents for better relevance before passing them to the LLM reader.",
+      "context_source": "RAG Architecture Guide"
+    },
+    {
+      "question": "What embedding dimensions are commonly used?",
+      "ground_truth": "Common embedding dimensions include 384, 768, and 1536, with the dimension affecting both quality and performance of similarity search.",
+      "context_source": "ML Embeddings Tutorial"
+    }
+  ]
+}
