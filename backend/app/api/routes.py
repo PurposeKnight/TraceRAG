@@ -24,6 +24,19 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
+@router.get("/")
+async def root():
+    """Return a friendly landing response instead of a bare 404 at port 8000."""
+    return {
+        "name": "TraceRAG API",
+        "status": "running",
+        "mode": settings.LLM_PROVIDER,
+        "frontend": "http://localhost:3000",
+        "docs": "http://localhost:8000/docs",
+        "health": "http://localhost:8000/health",
+    }
+
+
 @router.get("/health", response_model=HealthResponse)
 async def health_check():
     """

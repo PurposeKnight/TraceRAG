@@ -107,13 +107,17 @@ npm start
 From the repository root in PowerShell:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\run-local.ps1 -Install
+.\run-local.cmd -Install
 ```
 
-The launcher opens separate backend and frontend terminals, waits for both ports,
-and uses the bundled local knowledge base by default. No API key or MongoDB is
-required for the default chat experience.
+The `.cmd` wrapper launches PowerShell with a process-only execution-policy
+bypass, so it also works when scripts are disabled by default. The launcher
+waits for both ports and writes startup logs to `runtime/`. No API key or
+MongoDB is required for the default chat experience.
+
+Use `http://localhost:3000` for the UI. Port `8000` is the backend API;
+`http://localhost:8000/` shows its links, and `http://localhost:8000/docs`
+opens the interactive API documentation.
 
 ### Docker Compose (Alternative)
 

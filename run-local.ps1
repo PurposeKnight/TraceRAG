@@ -4,6 +4,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Runtime = Join-Path $Root "runtime"
+New-Item -ItemType Directory -Force -Path $Runtime | Out-Null
 
 if (-not (Test-Path (Join-Path $Root ".env"))) {
     Copy-Item (Join-Path $Root ".env.example") (Join-Path $Root ".env")
@@ -28,13 +30,13 @@ if ($Docker) {
 Write-Host "Starting TraceRAG backend at http://localhost:8000 ..."
 $BackendProcess = Start-Process -FilePath "python.exe" -WorkingDirectory (Join-Path $Root "backend") -ArgumentList @(
     "-m", "uvicorn", "app.main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"
-) -WindowStyle Normal -PassThru
+) -WindowStyle Normal -PassThru -RedirectStandardOutput (Join-Path $Runtime "backend.log") -RedirectStandardError (Join-Path $Runtime "backend-error.log")
 Write-Host "Backend process started (PID $($BackendProcess.Id))."
 
 Write-Host "Starting TraceRAG frontend at http://localhost:3000 ..."
 $FrontendProcess = Start-Process -FilePath "cmd.exe" -WorkingDirectory (Join-Path $Root "frontend") -ArgumentList @(
     "/c", "npm start"
-) -WindowStyle Normal -PassThru
+) -WindowStyle Normal -PassThru -RedirectStandardOutput (Join-Path $Runtime "frontend.log") -RedirectStandardError (Join-Path $Runtime "frontend-error.log")
 Write-Host "Frontend process started (PID $($FrontendProcess.Id))."
 
 function Wait-ForPort([int]$Port, [string]$Name) {
@@ -52,10 +54,22 @@ function Wait-ForPort([int]$Port, [string]$Name) {
     return $false
 }
 
+function Show-StartupLogs {
+    Write-Host "`nRecent startup output:"
+    foreach ($Log in @("backend.log", "backend-error.log", "frontend.log", "frontend-error.log")) {
+        $Path = Join-Path $Runtime $Log
+        if (Test-Path $Path) {
+            Write-Host "--- $Log ---"
+            Get-Content $Path -Tail 12 -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 $BackendReady = Wait-ForPort 8000 "Backend"
 $FrontendReady = Wait-ForPort 3000 "Frontend"
 if ($FrontendReady) {
     Write-Host "Open http://localhost:3000 in your browser. No OpenAI key is required."
 } elseif (-not $BackendReady) {
     Write-Warning "Neither service is reachable. Run the script from a normal PowerShell window and keep the two terminals open."
+    Show-StartupLogs
 }
