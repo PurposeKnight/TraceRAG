@@ -37,16 +37,36 @@ if ($MissingFrontendFiles) {
     Pop-Location
 }
 
-function Assert-PortFree([int]$Port, [string]$Name) {
-    $Existing = Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue
-    if ($Existing) {
-        $Owners = ($Existing | Select-Object -ExpandProperty OwningProcess -Unique) -join ", "
-        throw "$Name port $Port is already in use by process ID $Owners. Stop that process or free port $Port before starting TraceRAG."
+function Find-FreePort([int]$PreferredPort) {
+    for ($Port = $PreferredPort; $Port -le ($PreferredPort + 20); $Port++) {
+        $Existing = Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue
+        if (-not $Existing) {
+            return $Port
+        }
     }
+    throw "No free port found between $PreferredPort and $($PreferredPort + 20)."
 }
 
-Assert-PortFree 8000 "Backend"
-Assert-PortFree 3000 "Frontend"
+$BackendPort = Find-FreePort 8000
+if ($BackendPort -ne 8000) {
+    Write-Warning "Port 8000 is already in use. TraceRAG backend will use port $BackendPort instead."
+}
+$FrontendPort = Find-FreePort 3000
+if ($FrontendPort -ne 3000) {
+    Write-Warning "Port 3000 is already in use. TraceRAG frontend will use port $FrontendPort instead."
+}
+
+$FrontendEnv = Join-Path $Frontend ".env.local"
+"REACT_APP_API_URL=http://localhost:$BackendPort" | Set-Content -Path $FrontendEnv -Encoding ASCII
+
+Write-Host "Building the frontend ..."
+Push-Location $Frontend
+cmd.exe /c npm run build
+if ($LASTEXITCODE -ne 0) {
+    Pop-Location
+    throw "Frontend build failed. See the npm output above."
+}
+Pop-Location
 
 $Docker = Get-Command docker -ErrorAction SilentlyContinue
 if ($Docker) {
@@ -56,15 +76,15 @@ if ($Docker) {
     Write-Host "Docker was not found. Continuing with the built-in local knowledge base."
 }
 
-Write-Host "Starting TraceRAG backend at http://localhost:8000 ..."
+Write-Host "Starting TraceRAG backend at http://localhost:$BackendPort ..."
 $BackendProcess = Start-Process -FilePath "python.exe" -WorkingDirectory (Join-Path $Root "backend") -ArgumentList @(
-    "-m", "uvicorn", "app.main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"
+    "-m", "uvicorn", "app.main:app", "--reload", "--host", "0.0.0.0", "--port", "$BackendPort"
 ) -WindowStyle Normal -PassThru -RedirectStandardOutput (Join-Path $Runtime "backend.log") -RedirectStandardError (Join-Path $Runtime "backend-error.log")
 Write-Host "Backend process started (PID $($BackendProcess.Id))."
 
-Write-Host "Starting TraceRAG frontend at http://localhost:3000 ..."
-$FrontendProcess = Start-Process -FilePath "cmd.exe" -WorkingDirectory (Join-Path $Root "frontend") -ArgumentList @(
-    "/c", "npm start"
+Write-Host "Starting TraceRAG frontend at http://localhost:$FrontendPort ..."
+$FrontendProcess = Start-Process -FilePath "python.exe" -WorkingDirectory $Frontend -ArgumentList @(
+    "-m", "http.server", "$FrontendPort", "--bind", "127.0.0.1", "--directory", "build"
 ) -WindowStyle Normal -PassThru -RedirectStandardOutput (Join-Path $Runtime "frontend.log") -RedirectStandardError (Join-Path $Runtime "frontend-error.log")
 Write-Host "Frontend process started (PID $($FrontendProcess.Id))."
 
@@ -94,10 +114,11 @@ function Show-StartupLogs {
     }
 }
 
-$BackendReady = Wait-ForPort 8000 "Backend"
-$FrontendReady = Wait-ForPort 3000 "Frontend"
+$BackendReady = Wait-ForPort $BackendPort "Backend"
+$FrontendReady = Wait-ForPort $FrontendPort "Frontend"
 if ($FrontendReady) {
-    Write-Host "Open http://localhost:3000 in your browser. No OpenAI key is required."
+    Write-Host "Open http://localhost:$FrontendPort in your browser. No OpenAI key is required."
+    Write-Host "API: http://localhost:$BackendPort/docs"
 } elseif (-not $BackendReady) {
     Write-Warning "Neither service is reachable. Run the script from a normal PowerShell window and keep the two terminals open."
     Show-StartupLogs
