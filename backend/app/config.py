@@ -26,8 +26,9 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
     EMBEDDING_DIMENSION: int = 384
 
-    # LLM
-    LLM_PROVIDER: str = "openai"  # openai, anthropic, local
+    # LLM: local mode is the zero-key default; OpenAI remains opt-in.
+    LLM_PROVIDER: str = "local"  # local or openai
+    LOCAL_MODE: bool = True
     OPENAI_API_KEY: Optional[str] = None
     OPENAI_MODEL: str = "gpt-3.5-turbo"
 
@@ -49,6 +50,14 @@ class Settings(BaseSettings):
     def cors_origins(self) -> List[str]:
         """Return configured CORS origins as a normalized list."""
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def has_openai_key(self) -> bool:
+        """Return whether a real OpenAI key is configured."""
+        return bool(
+            self.OPENAI_API_KEY
+            and not self.OPENAI_API_KEY.lower().startswith("sk-your-key")
+        )
 
 
 settings = Settings()

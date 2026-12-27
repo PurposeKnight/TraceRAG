@@ -7,7 +7,7 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 if (-not (Test-Path (Join-Path $Root ".env"))) {
     Copy-Item (Join-Path $Root ".env.example") (Join-Path $Root ".env")
-    Write-Host "Created .env from .env.example. Add OPENAI_API_KEY before using chat."
+    Write-Host "Created .env from .env.example. TraceRAG starts in zero-key local mode."
 }
 
 if ($Install) {
@@ -22,19 +22,40 @@ if ($Docker) {
     Write-Host "Starting MongoDB container ..."
     docker compose up -d mongodb
 } else {
-    Write-Warning "Docker was not found. The API will start, but chat retrieval needs MongoDB."
+    Write-Host "Docker was not found. Continuing with the built-in local knowledge base."
 }
 
 Write-Host "Starting TraceRAG backend at http://localhost:8000 ..."
-Start-Process powershell -ArgumentList @(
-    "-NoExit", "-Command",
-    "Set-Location '$Root\backend'; python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000"
-)
+$BackendProcess = Start-Process -FilePath "python.exe" -WorkingDirectory (Join-Path $Root "backend") -ArgumentList @(
+    "-m", "uvicorn", "app.main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"
+) -WindowStyle Normal -PassThru
+Write-Host "Backend process started (PID $($BackendProcess.Id))."
 
 Write-Host "Starting TraceRAG frontend at http://localhost:3000 ..."
-Start-Process powershell -ArgumentList @(
-    "-NoExit", "-Command",
-    "Set-Location '$Root\frontend'; npm start"
-)
+$FrontendProcess = Start-Process -FilePath "cmd.exe" -WorkingDirectory (Join-Path $Root "frontend") -ArgumentList @(
+    "/c", "npm start"
+) -WindowStyle Normal -PassThru
+Write-Host "Frontend process started (PID $($FrontendProcess.Id))."
 
-Write-Host "Open http://localhost:3000"
+function Wait-ForPort([int]$Port, [string]$Name) {
+    for ($Attempt = 1; $Attempt -le 30; $Attempt++) {
+        try {
+            if (Test-NetConnection -ComputerName "127.0.0.1" -Port $Port -InformationLevel Quiet) {
+                Write-Host "$Name is ready on http://localhost:$Port"
+                return $true
+            }
+        } catch {
+        }
+        Start-Sleep -Seconds 1
+    }
+    Write-Warning "$Name did not open port $Port. Check the new terminal for the startup error."
+    return $false
+}
+
+$BackendReady = Wait-ForPort 8000 "Backend"
+$FrontendReady = Wait-ForPort 3000 "Frontend"
+if ($FrontendReady) {
+    Write-Host "Open http://localhost:3000 in your browser. No OpenAI key is required."
+} elseif (-not $BackendReady) {
+    Write-Warning "Neither service is reachable. Run the script from a normal PowerShell window and keep the two terminals open."
+}

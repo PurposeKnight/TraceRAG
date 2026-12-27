@@ -9,6 +9,8 @@ from app.core.llm import llm_handler
 from app.schemas import Citation, TokenUsage, ChatResponse
 from app.utils.logger import logger, log_event, log_error
 from app.utils.helpers import generate_request_id, get_utc_now, truncate_text
+from app.config import settings
+from app.core.local_knowledge import search as local_search
 from typing import List, Dict, Any
 import time
 
@@ -40,6 +42,14 @@ class RAGEngine:
             List of document dicts with content, source, and score
         """
         log_event("retrieval_started", {"query": query[:100], "top_k": top_k})
+
+        if settings.LOCAL_MODE or settings.LLM_PROVIDER == "local" or not settings.has_openai_key:
+            results = local_search(query, top_k=top_k)
+            log_event("local_retrieval_completed", {
+                "query": query[:100],
+                "num_results": len(results),
+            })
+            return results
 
         query_embedding = self.embedding_handler.embed_text(query)
         results = self.db_client.search_similar(

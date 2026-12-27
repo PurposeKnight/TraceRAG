@@ -1,6 +1,6 @@
 # TraceRAG
 
-A full-stack Retrieval-Augmented Generation (RAG) system built with FastAPI, React, MongoDB, and OpenAI.
+A full-stack Retrieval-Augmented Generation (RAG) system built with FastAPI, React, MongoDB, and an optional OpenAI provider.
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.104-009688?style=flat&logo=fastapi&logoColor=white)
@@ -17,6 +17,7 @@ A full-stack Retrieval-Augmented Generation (RAG) system built with FastAPI, Rea
 - **Dark Mode UI** — Premium glassmorphism design with smooth animations
 - **RESTful API** — Fully documented FastAPI backend with OpenAPI/Swagger
 - **Evaluation baseline** — Deterministic answer/context quality metrics via `/evaluation`
+- **Zero-key local mode** — Runs immediately with a bundled knowledge base; MongoDB and OpenAI are optional
 
 ## Architecture
 
@@ -44,8 +45,8 @@ A full-stack Retrieval-Augmented Generation (RAG) system built with FastAPI, Rea
 
 - Python 3.11+
 - Node.js 18+
-- MongoDB (local or Atlas)
-- OpenAI API key
+- MongoDB (optional for local mode)
+- OpenAI API key (optional; only needed for hosted LLM mode)
 
 ### 1. Clone and Setup
 
@@ -67,7 +68,7 @@ source venv/bin/activate
 
 pip install -r requirements.txt
 cp .env.example .env
-# Edit .env with your OPENAI_API_KEY and MONGODB_URI
+# Local mode is ready without an API key
 ```
 
 ### 3. Frontend Setup
@@ -106,19 +107,23 @@ npm start
 From the repository root in PowerShell:
 
 ```powershell
+Set-ExecutionPolicy -Scope Process Bypass
 .\run-local.ps1 -Install
 ```
 
-The launcher opens separate backend and frontend terminals. It creates `.env`
-from `.env.example` if needed; add `OPENAI_API_KEY` before sending chat queries.
+The launcher opens separate backend and frontend terminals, waits for both ports,
+and uses the bundled local knowledge base by default. No API key or MongoDB is
+required for the default chat experience.
 
 ### Docker Compose (Alternative)
 
 ```bash
 cp .env.example .env
-# Edit .env with your OPENAI_API_KEY
 docker-compose up --build
 ```
+
+To use OpenAI instead, set `LLM_PROVIDER=openai`, `LOCAL_MODE=false`, and provide
+`OPENAI_API_KEY` in `.env`.
 
 ## API Endpoints
 

@@ -8,6 +8,7 @@ from typing import Dict, Tuple
 from app.config import settings
 from app.utils.logger import logger, log_event, log_error
 import time
+import re
 
 
 class LLMHandler:
@@ -21,7 +22,7 @@ class LLMHandler:
     def client(self) -> OpenAI:
         """Lazy-initialize OpenAI client."""
         if self._client is None:
-            if not settings.OPENAI_API_KEY:
+            if not settings.has_openai_key:
                 logger.warning("OPENAI_API_KEY not set. LLM calls will fail.")
             self._client = OpenAI(api_key=settings.OPENAI_API_KEY)
         return self._client
@@ -51,6 +52,9 @@ class LLMHandler:
         start_time = time.time()
 
         try:
+            if settings.LOCAL_MODE or settings.LLM_PROVIDER == "local" or not settings.has_openai_key:
+                return self._generate_local_response(prompt)
+
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
@@ -80,6 +84,27 @@ class LLMHandler:
         except Exception as e:
             log_error("llm_generation_failed", e, {"model": self.model})
             raise
+
+    def _generate_local_response(self, prompt: str) -> Tuple[str, Dict[str, int]]:
+        """Generate a deterministic extractive response without external APIs."""
+        context = prompt.split("Context:\n", 1)[-1].split("\n\nQuestion:", 1)[0]
+        source_lines = re.findall(r"\[Source \d+: ([^\]]+)\]", context)
+        content = re.sub(r"\[Source \d+: [^\]]+\]\n", "", context).strip()
+        sentence = re.split(r"(?<=[.!?])\s+", content)[0] if content else ""
+        source_text = ", ".join(dict.fromkeys(source_lines)) or "the local knowledge base"
+        answer = (
+            f"Local mode answer: {sentence} "
+            f"Source: {source_text}."
+            if sentence
+            else "I could not find a matching local document. Add documents or enable an external provider."
+        )
+        estimated_input = len(prompt.split())
+        estimated_output = len(answer.split())
+        return answer, {
+            "input_tokens": estimated_input,
+            "output_tokens": estimated_output,
+            "total_tokens": estimated_input + estimated_output,
+        }
 
 
 # Global singleton instance
