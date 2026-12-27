@@ -19,6 +19,35 @@ if ($Install) {
     Pop-Location
 }
 
+$Frontend = Join-Path $Root "frontend"
+$RequiredFrontendFiles = @(
+    "node_modules\react-scripts\scripts\start.js",
+    "node_modules\webpack\lib\worker\WorkerFarm.js",
+    "node_modules\babel-loader\lib\index.js",
+    "node_modules\webpack-dev-server\client\index.js",
+    "node_modules\html-webpack-plugin\lib\loader.js"
+)
+$MissingFrontendFiles = $RequiredFrontendFiles | Where-Object {
+    -not (Test-Path (Join-Path $Frontend $_))
+}
+if ($MissingFrontendFiles) {
+    Write-Host "Frontend dependencies are incomplete. Repairing frontend/node_modules with npm ci ..."
+    Push-Location $Frontend
+    cmd.exe /c npm ci
+    Pop-Location
+}
+
+function Assert-PortFree([int]$Port, [string]$Name) {
+    $Existing = Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue
+    if ($Existing) {
+        $Owners = ($Existing | Select-Object -ExpandProperty OwningProcess -Unique) -join ", "
+        throw "$Name port $Port is already in use by process ID $Owners. Stop that process or free port $Port before starting TraceRAG."
+    }
+}
+
+Assert-PortFree 8000 "Backend"
+Assert-PortFree 3000 "Frontend"
+
 $Docker = Get-Command docker -ErrorAction SilentlyContinue
 if ($Docker) {
     Write-Host "Starting MongoDB container ..."
