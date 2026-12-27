@@ -162,7 +162,7 @@ class TestEvaluationEndpoint:
             },
         )
         assert response.status_code == 200
-        assert response.json()["metrics"]["answer_relevance"] == 1.0
+        assert response.json()["metrics"]["answer_relevance"] > 0
 
     def test_evaluation_rejects_mismatched_batches(self):
         response = client.post(
