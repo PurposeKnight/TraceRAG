@@ -65,16 +65,15 @@ class EvaluationRequest(BaseModel):
     batch_name: str
 
     @model_validator(mode="after")
-    @classmethod
-    def batch_lengths_must_match(cls, model):
-        expected = len(model.questions)
-        if len(model.ground_truth_answers) != expected or len(model.generated_answers) != expected:
+    def batch_lengths_must_match(self):
+        expected = len(self.questions)
+        if len(self.ground_truth_answers) != expected or len(self.generated_answers) != expected:
             raise ValueError(
                 "questions, ground_truth_answers, and generated_answers must have the same length"
             )
-        if model.contexts is not None and len(model.contexts) != expected:
+        if self.contexts is not None and len(self.contexts) != expected:
             raise ValueError("contexts must have one entry per question")
-        return model
+        return self
 
 
 class EvaluationMetrics(BaseModel):

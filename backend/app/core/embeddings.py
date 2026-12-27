@@ -3,8 +3,7 @@ Embeddings handler using sentence-transformers.
 Generates vector embeddings for text to enable semantic similarity search.
 """
 
-from sentence_transformers import SentenceTransformer
-from typing import List
+from typing import Any, List
 from app.config import settings
 from app.utils.logger import logger, log_event
 
@@ -16,9 +15,13 @@ class EmbeddingsHandler:
         self._model = None
 
     @property
-    def model(self) -> SentenceTransformer:
+    def model(self) -> Any:
         """Lazy-load the embedding model on first use."""
         if self._model is None:
+            # Keep the heavyweight native dependency out of app startup and
+            # tests that do not execute retrieval.
+            from sentence_transformers import SentenceTransformer
+
             logger.info(f"Loading embedding model: {settings.EMBEDDING_MODEL}")
             self._model = SentenceTransformer(settings.EMBEDDING_MODEL)
             log_event("embedding_model_loaded", {

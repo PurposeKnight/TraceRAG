@@ -21,13 +21,15 @@ class MongoDBClient:
     def _connect(self) -> None:
         """Establish MongoDB connection."""
         try:
-            self.client = MongoClient(settings.MONGODB_URI)
+            self.client = MongoClient(
+                settings.MONGODB_URI,
+                serverSelectionTimeoutMS=settings.MONGODB_CONNECT_TIMEOUT_MS,
+            )
             self.db = self.client[settings.MONGODB_DB_NAME]
-            # Verify connection
-            self.client.admin.command("ping")
             log_event("mongodb_connected", {
                 "database": settings.MONGODB_DB_NAME,
                 "uri": settings.MONGODB_URI[:30] + "...",
+                "connection": "lazy",
             })
         except Exception as e:
             log_error("mongodb_connection_failed", e)
