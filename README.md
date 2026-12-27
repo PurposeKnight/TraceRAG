@@ -101,6 +101,17 @@ npm start
 - **API Docs**: http://localhost:8000/docs
 - **Frontend**: http://localhost:3000
 
+### Windows one-command launcher
+
+From the repository root in PowerShell:
+
+```powershell
+.\run-local.ps1 -Install
+```
+
+The launcher opens separate backend and frontend terminals. It creates `.env`
+from `.env.example` if needed; add `OPENAI_API_KEY` before sending chat queries.
+
 ### Docker Compose (Alternative)
 
 ```bash
@@ -175,7 +186,7 @@ npm run build
 
 | Layer | Technology |
 |-------|-----------|
-| Backend | Python 3.11, FastAPI, LangChain |
+| Backend | Python 3.11, FastAPI, direct OpenAI client |
 | Frontend | React 18, TypeScript |
 | Database | MongoDB 7.0 + Vector Search |
 | LLM | OpenAI GPT-3.5-turbo |

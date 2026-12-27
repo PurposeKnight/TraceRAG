@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useRef, useEffect } from 'react';
-import { sendQuery } from '../services/api';
+import { getHealth, sendQuery } from '../services/api';
 import { ChatMessage, ChatResponse } from '../types';
 import './ChatInterface.css';
 
@@ -12,6 +12,7 @@ export const ChatInterface: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [backendStatus, setBackendStatus] = useState<'checking' | 'online' | 'offline'>('checking');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -26,6 +27,25 @@ export const ChatInterface: React.FC = () => {
   // Focus input on mount
   useEffect(() => {
     inputRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const checkBackend = async () => {
+      try {
+        await getHealth();
+        if (active) setBackendStatus('online');
+      } catch {
+        if (active) setBackendStatus('offline');
+      }
+    };
+
+    checkBackend();
+    const interval = window.setInterval(checkBackend, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
   }, []);
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -96,14 +116,16 @@ export const ChatInterface: React.FC = () => {
               </svg>
             </div>
             <div>
-              <h1>RAG Pipeline</h1>
-              <span className="version-badge">Phase 1 MVP</span>
+              <h1>TraceRAG</h1>
+              <span className="version-badge">Grounded knowledge workspace</span>
             </div>
           </div>
           <div className="header-right">
-            <div className="status-indicator">
+            <div className={`status-indicator ${backendStatus}`}>
               <span className="status-dot"></span>
-              <span className="status-text">Connected</span>
+              <span className="status-text">
+                {backendStatus === 'checking' ? 'Connecting' : backendStatus === 'online' ? 'Backend online' : 'Backend offline'}
+              </span>
             </div>
             {messages.length > 0 && (
               <button className="clear-btn" onClick={clearChat} title="Clear chat">
@@ -129,10 +151,28 @@ export const ChatInterface: React.FC = () => {
                 <line x1="15" y1="9" x2="15.01" y2="9" />
               </svg>
             </div>
-            <h2>Welcome to RAG Pipeline</h2>
+            <p className="welcome-eyebrow">PRIVATE KNOWLEDGE SEARCH</p>
+            <h2>Ask your documents anything.</h2>
             <p className="welcome-subtitle">
-              Ask questions and get AI-powered answers with source citations
+              Get concise, grounded answers with the exact sources that informed every response.
             </p>
+            <div className="feature-grid">
+              <div className="feature-card">
+                <span className="feature-number">01</span>
+                <strong>Retrieve</strong>
+                <span>Semantic search across your indexed documents.</span>
+              </div>
+              <div className="feature-card">
+                <span className="feature-number">02</span>
+                <strong>Reason</strong>
+                <span>Answers stay anchored to retrieved context.</span>
+              </div>
+              <div className="feature-card">
+                <span className="feature-number">03</span>
+                <strong>Verify</strong>
+                <span>Inspect citations, relevance, latency, and tokens.</span>
+              </div>
+            </div>
             <div className="suggestion-chips">
               {[
                 'What is RAG?',
@@ -292,7 +332,7 @@ export const ChatInterface: React.FC = () => {
           </button>
         </div>
         <p className="input-hint">
-          Press Enter to send • Powered by RAG Pipeline v0.1.0
+          Press Enter to send · TraceRAG v0.1.0
         </p>
       </form>
     </div>

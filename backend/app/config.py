@@ -39,7 +39,11 @@ class Settings(BaseSettings):
     LANGSMITH_API_KEY: Optional[str] = None
     LANGSMITH_PROJECT: str = "rag-pipeline"
 
-    model_config = SettingsConfigDict(env_file=".env", case_sensitive=True)
+    # Support both `python -m uvicorn` from backend/ and the root launcher.
+    model_config = SettingsConfigDict(
+        env_file=("backend/.env", ".env"),
+        case_sensitive=True,
+    )
 
     @property
     def cors_origins(self) -> List[str]:
