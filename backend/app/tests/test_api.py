@@ -141,3 +141,37 @@ class TestMetricsEndpoint:
     def test_recent_metrics_returns_200(self):
         response = client.get("/metrics/recent?limit=5")
         assert response.status_code == 200
+
+    def test_recent_metrics_rejects_invalid_limit(self):
+        response = client.get("/metrics/recent?limit=0")
+        assert response.status_code == 422
+
+
+class TestEvaluationEndpoint:
+    """Tests for the deterministic evaluation baseline."""
+
+    def test_evaluation_returns_metrics(self):
+        response = client.post(
+            "/evaluation",
+            json={
+                "batch_name": "smoke",
+                "questions": ["What is RAG?"],
+                "ground_truth_answers": ["RAG retrieves context"],
+                "generated_answers": ["RAG retrieves context"],
+                "contexts": [["RAG retrieves context from documents"]],
+            },
+        )
+        assert response.status_code == 200
+        assert response.json()["metrics"]["answer_relevance"] == 1.0
+
+    def test_evaluation_rejects_mismatched_batches(self):
+        response = client.post(
+            "/evaluation",
+            json={
+                "batch_name": "invalid",
+                "questions": ["Q1"],
+                "ground_truth_answers": ["A1"],
+                "generated_answers": ["A1", "A2"],
+            },
+        )
+        assert response.status_code == 422

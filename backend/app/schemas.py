@@ -3,7 +3,7 @@ Pydantic schemas defining API request/response contracts.
 These models enforce validation and provide OpenAPI documentation.
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import List, Optional
 from datetime import datetime
 
@@ -20,6 +20,14 @@ class ChatRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=1000)
     session_id: Optional[str] = None
     top_k: int = Field(default=5, ge=1, le=20)
+
+    @field_validator("query")
+    @classmethod
+    def query_must_contain_text(cls, value: str) -> str:
+        """Reject whitespace-only queries while preserving the user's text."""
+        if not value.strip():
+            raise ValueError("query must contain non-whitespace characters")
+        return value.strip()
 
 
 class TokenUsage(BaseModel):
@@ -52,7 +60,21 @@ class EvaluationRequest(BaseModel):
     """Batch evaluation request for RAGAS."""
     questions: List[str]
     ground_truth_answers: List[str]
+    generated_answers: List[str]
+    contexts: Optional[List[List[str]]] = None
     batch_name: str
+
+    @model_validator(mode="after")
+    @classmethod
+    def batch_lengths_must_match(cls, model):
+        expected = len(model.questions)
+        if len(model.ground_truth_answers) != expected or len(model.generated_answers) != expected:
+            raise ValueError(
+                "questions, ground_truth_answers, and generated_answers must have the same length"
+            )
+        if model.contexts is not None and len(model.contexts) != expected:
+            raise ValueError("contexts must have one entry per question")
+        return model
 
 
 class EvaluationMetrics(BaseModel):

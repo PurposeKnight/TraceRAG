@@ -4,7 +4,7 @@ Reads from environment variables and .env file.
 """
 
 from pydantic_settings import BaseSettings
-from typing import Optional
+from typing import List, Optional
 
 
 class Settings(BaseSettings):
@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     API_TITLE: str = "RAG Pipeline API"
     API_VERSION: str = "0.1.0"
     DEBUG: bool = True
+    ENVIRONMENT: str = "development"
+    CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     # Database
     MONGODB_URI: str = "mongodb://localhost:27017"
@@ -39,6 +41,11 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         case_sensitive = True
+
+    @property
+    def cors_origins(self) -> List[str]:
+        """Return configured CORS origins as a normalized list."""
+        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
 
 settings = Settings()

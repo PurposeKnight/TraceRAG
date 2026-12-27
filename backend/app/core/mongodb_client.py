@@ -36,6 +36,8 @@ class MongoDBClient:
 
     def get_collection(self, collection_name: str) -> Collection:
         """Get a MongoDB collection by name."""
+        if self.db is None:
+            raise RuntimeError("MongoDB is unavailable")
         return self.db[collection_name]
 
     def create_vector_index(
@@ -102,6 +104,10 @@ class MongoDBClient:
         Returns:
             List of matching documents with scores
         """
+        if self.db is None:
+            logger.warning("Skipping vector search because MongoDB is unavailable")
+            return []
+
         collection = self.get_collection(collection_name)
 
         # Try Atlas Vector Search first
@@ -151,6 +157,8 @@ class MongoDBClient:
 
     def count_documents(self, collection_name: str) -> int:
         """Get the total count of documents in a collection."""
+        if self.db is None:
+            return 0
         return self.get_collection(collection_name).count_documents({})
 
     def close(self) -> None:

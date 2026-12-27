@@ -1,6 +1,6 @@
-# RAG Pipeline
+# TraceRAG
 
-A production-grade Retrieval-Augmented Generation (RAG) system built with FastAPI, React, MongoDB, and LangChain.
+A full-stack Retrieval-Augmented Generation (RAG) system built with FastAPI, React, MongoDB, and OpenAI.
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.104-009688?style=flat&logo=fastapi&logoColor=white)
@@ -16,6 +16,7 @@ A production-grade Retrieval-Augmented Generation (RAG) system built with FastAP
 - **Performance Metrics** — Real-time latency tracking and token usage monitoring
 - **Dark Mode UI** — Premium glassmorphism design with smooth animations
 - **RESTful API** — Fully documented FastAPI backend with OpenAPI/Swagger
+- **Evaluation baseline** — Deterministic answer/context quality metrics via `/evaluation`
 
 ## Architecture
 
@@ -117,6 +118,8 @@ docker-compose up --build
 | `GET` | `/info` | API information |
 | `GET` | `/metrics` | Usage metrics |
 | `GET` | `/metrics/recent` | Recent request metrics |
+| `POST` | `/evaluation` | Evaluate a batch with deterministic baseline metrics |
+| `GET` | `/evaluation/history` | Evaluation batches recorded by this process |
 | `GET` | `/docs` | OpenAPI documentation |
 
 ### Chat Example
@@ -177,15 +180,15 @@ npm run build
 | Database | MongoDB 7.0 + Vector Search |
 | LLM | OpenAI GPT-3.5-turbo |
 | Embeddings | sentence-transformers/all-MiniLM-L6-v2 |
-| Evaluation | RAGAS (Phase 2) |
-| Observability | LangSmith (Phase 2) |
+| Evaluation | Deterministic baseline (RAGAS-compatible contract) |
+| Observability | In-memory request metrics |
 | CI/CD | GitHub Actions |
 | Deployment | Docker Compose |
 
 ## Roadmap
 
 - [x] **Phase 1**: MVP — Core RAG engine, FastAPI, React chat UI
-- [ ] **Phase 2**: Observability — LangSmith tracing, RAGAS evaluation
+- [x] **Phase 2 baseline**: Evaluation endpoint and deterministic quality metrics
 - [ ] **Phase 3**: Production — Auth, caching, rate limiting, deployment
 
 ## License

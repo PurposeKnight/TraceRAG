@@ -3,11 +3,19 @@ FastAPI route handlers for the RAG Pipeline API.
 Defines all HTTP endpoints: health, chat, info, and metrics.
 """
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 from app.api.deps import get_rag_engine, get_monitoring_service
 from app.core.rag_engine import RAGEngine
 from app.services.monitoring import MonitoringService
-from app.schemas import ChatRequest, ChatResponse, HealthResponse
+from app.schemas import (
+    ChatRequest,
+    ChatResponse,
+    HealthResponse,
+    EvaluationRequest,
+    EvaluationResponse,
+    EvaluationMetrics,
+)
+from app.services.evaluation import evaluation_service
 from app.config import settings
 from datetime import datetime
 import logging
@@ -60,6 +68,13 @@ async def chat_endpoint(
         return response
 
     except Exception as e:
+        monitoring.record_request(
+            request_id="failed",
+            query=request.query,
+            latency_ms=0,
+            tokens_used=0,
+            success=False,
+        )
         logger.error(f"Chat error: {e}")
         raise HTTPException(
             status_code=500,
@@ -103,7 +118,7 @@ async def get_metrics(
 
 @router.get("/metrics/recent")
 async def get_recent_metrics(
-    limit: int = 10,
+    limit: int = Query(default=10, ge=1, le=1000),
     monitoring: MonitoringService = Depends(get_monitoring_service),
 ):
     """
@@ -111,3 +126,31 @@ async def get_recent_metrics(
     Returns the last N request metrics for debugging and monitoring.
     """
     return monitoring.get_recent_metrics(limit=limit)
+
+
+@router.post("/evaluation", response_model=EvaluationResponse)
+async def evaluate_batch(request: EvaluationRequest):
+    """Evaluate generated answers using the dependency-free quality baseline."""
+    result = evaluation_service.evaluate_batch(
+        questions=request.questions,
+        ground_truth_answers=request.ground_truth_answers,
+        generated_answers=request.generated_answers,
+        contexts=request.contexts,
+    )
+    return EvaluationResponse(
+        batch_id=request.batch_name,
+        timestamp=datetime.utcnow(),
+        metrics=EvaluationMetrics(
+            faithfulness=result["faithfulness"],
+            answer_relevance=result["answer_relevance"],
+            context_precision=result["context_precision"],
+            context_recall=result["context_recall"],
+        ),
+        raw_results=result,
+    )
+
+
+@router.get("/evaluation/history")
+async def evaluation_history():
+    """Return evaluation batches recorded by this process."""
+    return evaluation_service.get_history()

@@ -22,11 +22,10 @@ def create_app() -> FastAPI:
         debug=settings.DEBUG,
     )
 
-    # CORS middleware — permissive for local dev, restrict in production
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],  # TODO: Restrict to frontend URL in production
-        allow_credentials=True,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -42,6 +41,7 @@ def create_app() -> FastAPI:
         logger.info(f"  LLM Provider: {settings.LLM_PROVIDER}")
         logger.info(f"  LLM Model: {settings.OPENAI_MODEL}")
         logger.info(f"  Embedding Model: {settings.EMBEDDING_MODEL}")
+        logger.info(f"  Environment: {settings.ENVIRONMENT}")
         logger.info(f"  MongoDB: {settings.MONGODB_URI[:30]}...")
         logger.info("=" * 60)
         logger.info("RAG Pipeline API is ready!")
