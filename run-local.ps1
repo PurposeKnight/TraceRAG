@@ -17,6 +17,14 @@ if ($Install) {
     Pop-Location
 }
 
+$Docker = Get-Command docker -ErrorAction SilentlyContinue
+if ($Docker) {
+    Write-Host "Starting MongoDB container ..."
+    docker compose up -d mongodb
+} else {
+    Write-Warning "Docker was not found. The API will start, but chat retrieval needs MongoDB."
+}
+
 Write-Host "Starting TraceRAG backend at http://localhost:8000 ..."
 Start-Process powershell -ArgumentList @(
     "-NoExit", "-Command",
